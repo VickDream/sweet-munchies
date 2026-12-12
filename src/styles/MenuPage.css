@@ -29,7 +29,7 @@
   -webkit-backdrop-filter: saturate(1.5) blur(16px);
 }
 
-.menu-header[data-scrolled='true'] {
+.menu-header[data-scrolled="true"] {
   background: rgba(251, 243, 234, 0.92);
   border-bottom-color: var(--color-line);
   box-shadow: 0 8px 24px -20px rgba(62, 38, 24, 0.55);
@@ -439,7 +439,7 @@
   display: none;
 }
 
-.featured__track>* {
+.featured__track > * {
   scroll-snap-align: start;
 }
 
@@ -555,7 +555,11 @@
   padding: clamp(var(--space-6), 4vw, var(--space-10));
   border-radius: var(--radius-2xl);
   background:
-    radial-gradient(600px 300px at 100% 0%, rgba(217, 154, 78, 0.18), transparent 70%),
+    radial-gradient(
+      600px 300px at 100% 0%,
+      rgba(217, 154, 78, 0.18),
+      transparent 70%
+    ),
     var(--gradient-surface);
   border: 1px solid var(--color-line);
   box-shadow: var(--shadow-md);
@@ -635,7 +639,11 @@
 .site-footer {
   margin-top: clamp(var(--space-12), 6vw, var(--space-16));
   padding-top: clamp(var(--space-8), 4vw, var(--space-10));
-  background: linear-gradient(180deg, rgba(245, 231, 216, 0.35), rgba(239, 224, 208, 0.8));
+  background: linear-gradient(
+    180deg,
+    rgba(245, 231, 216, 0.35),
+    rgba(239, 224, 208, 0.8)
+  );
   border-top: 1px solid var(--color-line);
 }
 
@@ -732,7 +740,8 @@
   width: 100%;
   max-width: var(--layout-max);
   margin-inline: auto;
-  padding: var(--space-4) var(--layout-gutter) calc(var(--space-6) + var(--safe-bottom));
+  padding: var(--space-4) var(--layout-gutter)
+    calc(var(--space-6) + var(--safe-bottom));
   border-top: 1px solid var(--color-line);
   font-size: var(--text-2xs);
   color: var(--color-ink-muted);
@@ -753,8 +762,13 @@
   right: 0;
   bottom: 0;
   z-index: 35;
-  padding: var(--space-2) var(--space-3) calc(var(--space-2) + var(--safe-bottom));
-  background: linear-gradient(180deg, rgba(251, 243, 234, 0) 0%, rgba(251, 243, 234, 0.92) 38%);
+  padding: var(--space-2) var(--space-3)
+    calc(var(--space-2) + var(--safe-bottom));
+  background: linear-gradient(
+    180deg,
+    rgba(251, 243, 234, 0) 0%,
+    rgba(251, 243, 234, 0.92) 38%
+  );
   pointer-events: none;
 }
 
@@ -967,7 +981,8 @@
   }
 
   .hero__sticker--quote {
-    bottom: -6%;
+    left: -15%;
+    bottom: 25%;
   }
 
   .hero__title {
@@ -1032,7 +1047,7 @@
     text-align: left;
   }
 
-  .menu-header[data-scrolled='true'] {
+  .menu-header[data-scrolled="true"] {
     border-bottom-color: var(--color-line);
   }
 
@@ -1062,7 +1077,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   .menu-header__brand:hover .menu-header__logo,
   .menu-header__cart:hover {
     transform: none;
