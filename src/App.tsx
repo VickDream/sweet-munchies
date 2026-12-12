@@ -1,4 +1,5 @@
 import './App.css'
+import { useMenu } from './hooks/useMenu.js'
 import { MenuPage } from './pages/MenuPage.jsx'
 
 /**
@@ -11,11 +12,21 @@ import { MenuPage } from './pages/MenuPage.jsx'
  * archivo es .tsx para mantener la entrada tipada y sin errores de tsc.
  */
 function App() {
+  const menu = useMenu()
+
+  if (!menu.data) {
+    return (
+      <div className="app-shell">
+        {menu.error ? <p role="alert">No se pudo cargar el menú: {menu.error}</p> : null}
+      </div>
+    )
+  }
+
   return (
     <div className="app-shell">
-      <MenuPage />
+      <MenuPage menu={menu.data} />
     </div>
   )
 }
 
-export default App
+export default App;

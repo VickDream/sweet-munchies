@@ -64,18 +64,15 @@ export const photoImages = {
     "https://images.unsplash.com/photo-1572442388796-11668a67e53d?w=800&auto=format&fit=crop&q=80",
   latteDulceLeche:
     "https://images.unsplash.com/photo-1577968897966-3d4325b36b61?w=800&auto=format&fit=crop&q=80",
-  moka:
-    "https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?w=800&auto=format&fit=crop&q=80",
+  moka: "https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?w=800&auto=format&fit=crop&q=80",
   chocolateCaliente:
     "https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?w=800&auto=format&fit=crop&q=80",
   infusionTe:
     "https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=800&auto=format&fit=crop&q=80",
-  te:
-    "https://images.unsplash.com/photo-1597481499750-3e6b22637e12?w=800&auto=format&fit=crop&q=80",
+  te: "https://images.unsplash.com/photo-1597481499750-3e6b22637e12?w=800&auto=format&fit=crop&q=80",
   matcha:
     "https://images.unsplash.com/photo-1515823064-d6e0c04616a7?w=800&auto=format&fit=crop&q=80",
-  chai:
-    "https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=800&auto=format&fit=crop&q=80",
+  chai: "https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=800&auto=format&fit=crop&q=80",
   ponche:
     "https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=800&auto=format&fit=crop&q=80",
 
@@ -244,9 +241,9 @@ export const photoImages = {
 export const store = {
   id: "sweet-munchies",
   name: "Sweet Munchies",
-  legalName: "Sweet Munchies Cafetería & Postres",
+  legalName: "Sweet Munchies",
   tagline: "Café de especialidad, postres de casa y un rincón para quedarte.",
-  shortTagline: "Cafetería & Postres",
+  shortTagline: "Postres & Cafetería",
   currency: "MXN",
   locale: "es-MX",
   timeZone: "America/Mexico_City",
@@ -258,14 +255,16 @@ export const store = {
    -------------------------------------------------------------------------- */
 export const contact = {
   // Formato internacional SIN signos: 52 + 10 dígitos (México)
-  whatsapp: "5215512345678",
-  phoneDisplay: "+52 1 55 1234 5678",
+  // whatsapp: "5215512345678",
+  // phoneDisplay: "+52 1 55 1234 5678",
+  whatsapp: "5217291232560",
+  phoneDisplay: "+52 1 729 123 2560",
   instagram: "@sweethome.cafe",
   instagramUrl: "https://instagram.com/sweethome.cafe",
   // email: 'hola@sweethome.cafe',
   address: "Av. Plaza Zamarrero 142, Local 3 · Col. Centro",
   mapsUrl: "https://maps.app.goo.gl/cxXxLAdtmEeSeAVU7",
-  hours: [{ days: "Jueves a Domingo", time: "6:00PM – 23:00PM" }],
+  hours: [{ days: "Jueves a Domingo", time: "6:00PM – 22:40PM" }],
   serviceNote:
     "Pago en persona al recibir. No se cobra nada en línea: tu pedido se confirma al momento.",
 };
@@ -274,16 +273,16 @@ export const contact = {
    3. Branding (solo datos; los colores viven en App.css)
    -------------------------------------------------------------------------- */
 export const branding = {
-  logoSrc: new URL("../assets/logo.svg", import.meta.url).href,
+  logoSrc: new URL("/munchies_logo.svg", import.meta.url).href,
   logoAlt: "Sweet Munchies",
-  heroImage: new URL("../assets/hero-dessert.svg", import.meta.url).href,
+  heroImage: new URL("/munchies_logo.svg", import.meta.url).href,
   heroKicker: "Hecho en casa, todos los días",
   heroTitle: "Pide desde tu mesa\no para llevar.",
   heroDescription:
     "Elige tus favoritos, personalízalos a tu gusto y envía el pedido fácilmente. Pagas al momento de la entrega.",
   heroHighlights: [
     "Pago en persona",
-    "Sin apps ni registro",
+    // "Sin apps ni registro",
     "Listo en 15–20 min",
   ],
   heroQuote:
@@ -322,7 +321,7 @@ export const fulfillment = {
   ],
   tables: {
     label: "¿En qué mesa estás?",
-    tables: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"],
+    tables: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"],
   },
   pickupSlots: ["Lo antes posible", "En 30 min", "En 1 hora", "En 2 horas"],
   heroQuickMode: {
@@ -1986,11 +1985,11 @@ export const modifiers = {
       { id: "coco", label: "Coco", priceDelta: 0, emoji: "🥥" },
       { id: "nuez", label: "Nuez", priceDelta: 0, emoji: "🥜" },
       { id: "platano", label: "Plátano", priceDelta: 0, emoji: "🍌" },
-      { id: "fresa", label: "Fresa", priceDelta: 0, emoji: "�" },
-      { id: "chokis", label: "Chokis", priceDelta: 0, emoji: "�" },
+      { id: "fresa", label: "Fresa", priceDelta: 0, emoji: "🍓" },
+      { id: "chokis", label: "Chokis", priceDelta: 0, emoji: "🍪" },
       { id: "marias", label: "Marías", priceDelta: 0, emoji: "🧇" },
       { id: "oreo", label: "Oreo", priceDelta: 0, emoji: "🍪" },
-      { id: "kranky", label: "Kranky", priceDelta: 0, emoji: "�" },
+      { id: "kranky", label: "Kranky", priceDelta: 0, emoji: "🍫" },
       { id: "mazapan", label: "Mazapán", priceDelta: 0, emoji: "🥜" },
       { id: "durazno", label: "Durazno", priceDelta: 0, emoji: "🍑" },
       {

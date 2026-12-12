@@ -23,8 +23,6 @@ function CartPanel({ cart, onClose, sheetOpen }) {
   const { items, totals, draft, mode, draftErrors, isDraftValid, updateQuantity, removeItem, clearCart } =
     cart
 
-  useLockBodyScroll(true)
-
   /* El foco vive en una sola "capa" a la vez: si la hoja de producto se abre
      sobre el carrito, el carrito desactiva su listener y su trampa de foco. */
   useEffect(() => {
@@ -42,16 +40,6 @@ function CartPanel({ cart, onClose, sheetOpen }) {
     }
   }, [sheetOpen, onClose])
 
-  /* Se registra después de los overlays para que su Escape gane; se pausa
-     mientras la hoja de producto está abierta encima. */
-  useEffect(() => {
-    if (sheetOpen) return undefined
-    const onEscape = (event) => {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onEscape)
-    return () => document.removeEventListener('keydown', onEscape)
-  }, [sheetOpen, onClose])
 
   const handleCheckout = () => {
     if (items.length === 0) return
@@ -333,6 +321,7 @@ function CartPanel({ cart, onClose, sheetOpen }) {
  * del pedido, la modalidad de entrega y el envío a WhatsApp.
  */
 export function CartDrawer({ cart, open, onClose, sheetOpen = false }) {
+  useLockBodyScroll(open)
   if (typeof document === 'undefined') return null
 
   return createPortal(

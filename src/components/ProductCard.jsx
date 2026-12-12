@@ -1,7 +1,7 @@
-import { motion, useReducedMotion } from 'framer-motion'
-import { formatCurrency } from '../utils/format.js'
-import { Icon } from './Icons.jsx'
-import '../styles/ProductCard.css'
+import { motion, useReducedMotion } from "framer-motion";
+import { formatCurrency } from "../utils/format.js";
+import { Icon } from "./Icons.jsx";
+import "../styles/ProductCard.css";
 
 /**
  * ProductCard — tarjeta de producto del catálogo.
@@ -12,21 +12,28 @@ import '../styles/ProductCard.css'
  *  - "wide": fila horizontal para listas compactas
  *  - "featured": tarjeta destacada del carrusel superior
  */
-export function ProductCard({ product, quantity = 0, variant = 'default', onSelect, index = 0 }) {
-  const reduceMotion = useReducedMotion()
+export function ProductCard({
+  product,
+  quantity = 0,
+  variant = "default",
+  onSelect,
+  index = 0,
+}) {
+  const reduceMotion = useReducedMotion();
   const lowestPrice = Math.min(
-    product.price,
-    ...(product.sizes?.map((size) => product.price + size.priceDelta) || [product.price]),
+    Number(product.price) || 0,
+    ...(product.sizes?.map((size) => (Number(product.price) || 0) + size.priceDelta) || [Number(product.price) || 0]),
   )
-  const hasVariants = (product.sizes?.length || 0) > 1
+  const hasVariants =
+    (product.variants?.length || 0) > 1 || (product.sizes?.length || 0) > 1
   const isCustomizable =
+    hasVariants ||
     product.allowsMilk ||
     product.allowsToppings ||
     product.allowsSyrups ||
-    product.allowsExtras ||
-    (product.sizes?.length || 0) > 1
+    product.allowsExtras;
 
-  const handleClick = () => onSelect?.(product)
+  const handleClick = () => onSelect?.(product);
 
   return (
     <motion.article
@@ -34,24 +41,31 @@ export function ProductCard({ product, quantity = 0, variant = 'default', onSele
       initial={reduceMotion ? false : { opacity: 0, y: 18 }}
       whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: Math.min(index * 0.04, 0.24) }}
+      transition={{
+        duration: 0.45,
+        ease: [0.22, 1, 0.36, 1],
+        delay: Math.min(index * 0.04, 0.24),
+      }}
     >
       <button
         type="button"
         className="product-card__hit"
         onClick={handleClick}
-        aria-label={`${product.name}, desde ${formatCurrency(lowestPrice)}. ${isCustomizable ? 'Personalizable.' : ''
-          } Abrir detalle`}
+        aria-label={`${product.name}, ${product.priceLabel || `desde ${formatCurrency(lowestPrice)}`}. ${
+          isCustomizable ? "Personalizable." : ""
+        } Abrir detalle`}
       >
         <div className="product-card__media">
           <img
             className="product-card__img"
             src={product.image}
             alt=""
-            loading={variant === 'featured' ? 'eager' : 'lazy'}
+            loading={variant === "featured" ? "eager" : "lazy"}
             decoding="async"
           />
-          {product.badge && <span className="product-card__badge">{product.badge}</span>}
+          {product.badge && (
+            <span className="product-card__badge">{product.badge}</span>
+          )}
           {product.prepTime && (
             <span className="product-card__prep">
               <Icon name="clock" size={13} strokeWidth={2} />
@@ -70,7 +84,10 @@ export function ProductCard({ product, quantity = 0, variant = 'default', onSele
           <div className="product-card__head">
             <h3 className="product-card__name">{product.name}</h3>
             {quantity > 0 && (
-              <span className="product-card__qty" aria-label={`${quantity} en el carrito`}>
+              <span
+                className="product-card__qty"
+                aria-label={`${quantity} en el carrito`}
+              >
                 <Icon name="check" size={12} strokeWidth={3} />
                 {quantity}
               </span>
@@ -91,8 +108,12 @@ export function ProductCard({ product, quantity = 0, variant = 'default', onSele
 
           <div className="product-card__footer">
             <p className="product-card__price">
-              {hasVariants && <span className="product-card__from">desde </span>}
-              <span className="price">{formatCurrency(lowestPrice)}</span>
+              {hasVariants && (
+                <span className="product-card__from">desde </span>
+              )}
+              <span className="price">
+                {product.priceLabel || formatCurrency(lowestPrice)}
+              </span>
             </p>
 
             <span className="product-card__add" aria-hidden="true">
@@ -102,7 +123,7 @@ export function ProductCard({ product, quantity = 0, variant = 'default', onSele
         </div>
       </button>
     </motion.article>
-  )
+  );
 }
 
 /** Bloque de acompañamientos: lista compacta de opciones incluidas. */
@@ -110,7 +131,7 @@ export function ProductCardMeta({ product }) {
   const sizeNote =
     (product.sizes?.length || 0) > 1
       ? `${product.sizes.length} tamaños`
-      : product.sizes?.[0]?.label
+      : product.sizes?.[0]?.label;
 
   return (
     <ul className="product-card__meta-list">
@@ -119,7 +140,7 @@ export function ProductCardMeta({ product }) {
       {product.allowsSyrups && <li>Jarabes</li>}
       {product.allowsMilk && <li>Tipos de leche</li>}
     </ul>
-  )
+  );
 }
 
-export default ProductCard
+export default ProductCard;

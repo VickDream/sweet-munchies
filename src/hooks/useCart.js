@@ -1,29 +1,16 @@
-/**
- * useCart.js — corazón del motor de pedidos.
- * Responsabilidades: líneas del carrito, cantidades, personalizaciones (tamaño,
- * leche, toppings, jarabes, extras), totales, modalidad de entrega y persistencia
- * en localStorage. NO importa estilos ni componentes.
- */
-
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import {
   store,
   fulfillment,
   payments,
-  modifiers as modifierConfig,
-  products as catalog,
+  modifiers as defaultModifiers,
+  products as defaultCatalog,
   formatCurrency,
 } from '../config/store.config.js'
 import { createId, roundMoney } from '../utils/format.js'
 import { buildOrderLink, describeDestination } from '../utils/whatsappBuilder.js'
 
 const STORAGE_VERSION = 1
-
-/* -------------------------------------------------------------------------- */
-/*  Helpers                                                                   */
-/* -------------------------------------------------------------------------- */
-
-const productById = new Map(catalog.map((product) => [product.id, product]))
 const modeById = new Map(fulfillment.modes.map((mode) => [mode.id, mode]))
 const paymentById = new Map(payments.methods.map((method) => [method.id, method]))
 
@@ -31,13 +18,21 @@ function optionMap(group) {
   return new Map(group.options.map((option) => [option.id, option]))
 }
 
-const toppingOptions = optionMap(modifierConfig.toppings)
-const syrupOptions = optionMap(modifierConfig.syrups)
-const extraOptions = optionMap(modifierConfig.extras)
-const milkOptions = optionMap(modifierConfig.milk)
+function createRuntime(products, modifiers) {
+  return {
+    productById: new Map(products.map((product) => [product.id, product])),
+    toppingOptions: optionMap(modifiers.toppings),
+    syrupOptions: optionMap(modifiers.syrups),
+    extraOptions: optionMap(modifiers.extras),
+    milkOptions: optionMap(modifiers.milk),
+    modifiers,
+  }
+}
 
-function priceOfOption(map, id) {
-  return map.get(id)?.priceDelta ?? 0
+const defaultRuntime = createRuntime(defaultCatalog, defaultModifiers)
+
+function priceOfOption(options, id) {
+  return options.get(id)?.priceDelta ?? 0
 }
 
 export function createInitialDraft() {
@@ -56,52 +51,36 @@ export function createInitialDraft() {
 
 const initialState = { items: [], draft: createInitialDraft() }
 
-/* -------------------------------------------------------------------------- */
-/*  Cálculos                                                                  */
-/* -------------------------------------------------------------------------- */
-
-/** Precio unitario = base + tamaño + leche + extras + toppings/jarabes fuera de lo incluido. */
-export function computeUnitPrice(item) {
+export function computeUnitPrice(item, runtime = defaultRuntime) {
+  const { productById, toppingOptions, syrupOptions, extraOptions, milkOptions, modifiers } = runtime
   const product = productById.get(item.productId)
   if (!product) return 0
 
-  const size = product.sizes?.find((s) => s.id === item.sizeId)
+  const size = product.sizes?.find((option) => option.id === item.sizeId)
   const sizeDelta = size?.priceDelta ?? 0
   const milkDelta = item.milkId ? priceOfOption(milkOptions, item.milkId) : 0
-
   const extrasDelta = (item.extraIds || []).reduce(
     (sum, id) => sum + priceOfOption(extraOptions, id),
     0,
   )
-
-  const freeToppings =
-    product.freeToppings !== undefined
-      ? product.freeToppings
-      : modifierConfig.toppings.freeCount || 0
-  const freeSyrups =
-    product.freeSyrups !== undefined
-      ? product.freeSyrups
-      : modifierConfig.syrups.freeCount || 0
-
+  const freeToppings = product.freeToppings ?? modifiers.toppings.freeCount ?? 0
+  const freeSyrups = product.freeSyrups ?? modifiers.syrups.freeCount ?? 0
   const toppingsDelta = (item.toppingIds || []).reduce(
-    (sum, id, index) =>
-      index < freeToppings ? sum : sum + priceOfOption(toppingOptions, id),
+    (sum, id, index) => index < freeToppings ? sum : sum + priceOfOption(toppingOptions, id),
     0,
   )
   const syrupsDelta = (item.syrupIds || []).reduce(
-    (sum, id, index) => (index < freeSyrups ? sum : sum + priceOfOption(syrupOptions, id)),
+    (sum, id, index) => index < freeSyrups ? sum : sum + priceOfOption(syrupOptions, id),
     0,
   )
 
-  return roundMoney(
-    product.price + sizeDelta + milkDelta + extrasDelta + toppingsDelta + syrupsDelta,
-  )
+  return roundMoney((Number(product.price) || 0) + sizeDelta + milkDelta + extrasDelta + toppingsDelta + syrupsDelta)
 }
 
-/** Datos "humanos" de la línea, usados en el ticket y en la UI. */
-export function describeItem(item) {
+export function describeItem(item, runtime = defaultRuntime) {
+  const { productById, toppingOptions, syrupOptions, extraOptions, milkOptions } = runtime
   const product = productById.get(item.productId) || {}
-  const size = product.sizes?.find((s) => s.id === item.sizeId)
+  const size = product.sizes?.find((option) => option.id === item.sizeId)
   const milk = item.milkId ? milkOptions.get(item.milkId) : null
   const toppingLabels = (item.toppingIds || []).map((id) => toppingOptions.get(id)?.label).filter(Boolean)
   const syrupLabels = (item.syrupIds || []).map((id) => syrupOptions.get(id)?.label).filter(Boolean)
@@ -116,7 +95,6 @@ export function describeItem(item) {
   }
 }
 
-/** Firma estable para agrupar líneas idénticas. */
 function signatureOf(item) {
   return JSON.stringify({
     productId: item.productId,
@@ -129,8 +107,8 @@ function signatureOf(item) {
   })
 }
 
-/** Snapshot serializable de la línea (lo que el carrito necesita para pintarse). */
-function toLine(input) {
+function toLine(input, runtime) {
+  const { productById, modifiers } = runtime
   const product = productById.get(input.productId)
   const base = {
     id: createId('line'),
@@ -143,38 +121,39 @@ function toLine(input) {
     toppingIds: [...(input.toppingIds || [])],
     syrupIds: [...(input.syrupIds || [])],
     extraIds: [...(input.extraIds || [])],
-    notes: (input.notes || '').trim().slice(0, modifierConfig.notes.maxLength),
+    notes: (input.notes || '').trim().slice(0, modifiers.notes.maxLength),
     quantity: Math.max(1, Number(input.quantity) || 1),
   }
-  const unitPrice = computeUnitPrice(base)
-  return { ...base, ...describeItem(base), unitPrice, lineTotal: roundMoney(unitPrice * base.quantity) }
+  const unitPrice = computeUnitPrice(base, runtime)
+  return {
+    ...base,
+    ...describeItem(base, runtime),
+    unitPrice,
+    lineTotal: roundMoney(unitPrice * base.quantity),
+  }
 }
-
-/* -------------------------------------------------------------------------- */
-/*  Reducer                                                                   */
-/* -------------------------------------------------------------------------- */
 
 function withSignature(line) {
   return { ...line, signature: signatureOf(line) }
 }
 
-export function cartReducer(state, action) {
+export function cartReducer(state, action, runtime = defaultRuntime) {
+  const { productById, toppingOptions, syrupOptions, extraOptions, milkOptions } = runtime
+
   switch (action.type) {
     case 'add': {
-      const line = withSignature(toLine(action.payload))
+      const line = withSignature(toLine(action.payload, runtime))
       const existing = state.items.find((item) => item.signature === line.signature)
       if (existing) {
         return {
           ...state,
-          items: state.items.map((item) =>
-            item.signature === line.signature
-              ? {
+          items: state.items.map((item) => item.signature === line.signature
+            ? {
                 ...item,
                 quantity: item.quantity + line.quantity,
                 lineTotal: roundMoney(item.unitPrice * (item.quantity + line.quantity)),
               }
-              : item,
-          ),
+            : item),
         }
       }
       return { ...state, items: [...state.items, line] }
@@ -183,48 +162,38 @@ export function cartReducer(state, action) {
     case 'increment':
       return {
         ...state,
-        items: state.items.map((item) =>
-          item.id === action.id
-            ? { ...item, quantity: item.quantity + 1, lineTotal: roundMoney(item.unitPrice * (item.quantity + 1)) }
-            : item,
-        ),
+        items: state.items.map((item) => item.id === action.id
+          ? { ...item, quantity: item.quantity + 1, lineTotal: roundMoney(item.unitPrice * (item.quantity + 1)) }
+          : item),
       }
 
     case 'decrement':
       return {
         ...state,
         items: state.items
-          .map((item) =>
-            item.id === action.id
-              ? { ...item, quantity: item.quantity - 1, lineTotal: roundMoney(item.unitPrice * (item.quantity - 1)) }
-              : item,
-          )
+          .map((item) => item.id === action.id
+            ? { ...item, quantity: item.quantity - 1, lineTotal: roundMoney(item.unitPrice * (item.quantity - 1)) }
+            : item)
           .filter((item) => item.quantity > 0),
       }
 
     case 'remove':
       return { ...state, items: state.items.filter((item) => item.id !== action.id) }
-
     case 'clear':
       return { ...state, items: [] }
-
     case 'draft':
       return { ...state, draft: { ...state.draft, ...action.patch } }
-
     case 'resetDraft':
       return { ...state, draft: createInitialDraft() }
 
-    /* Restaura desde localStorage, revalidando contra el catálogo actual:
-       si un producto o una opción ya no existe, la línea se descarta o se limpia. */
     case 'hydrate': {
       const saved = action.payload || {}
       const draft = { ...createInitialDraft(), ...(saved.draft || {}) }
-
       const items = (Array.isArray(saved.items) ? saved.items : [])
-        .filter((item) => productById.has(item.productId))
+        .filter((item) => productById.has(item.productId) && productById.get(item.productId)?.availableForOrder !== false)
         .map((item) => {
           const product = productById.get(item.productId)
-          const sizeValid = product.sizes?.some((s) => s.id === item.sizeId) ?? false
+          const sizeValid = product.sizes?.some((size) => size.id === item.sizeId) ?? false
           const safe = {
             productId: item.productId,
             sizeId: sizeValid ? item.sizeId : product.sizes?.[0]?.id || '',
@@ -235,10 +204,9 @@ export function cartReducer(state, action) {
             notes: item.notes || '',
             quantity: item.quantity,
           }
-          const { id: _savedId, ...rest } = withSignature(toLine(safe))
-          return { ...rest, id: item.id || createId('line'), signature: signatureOf(rest) }
+          const { id: savedId, ...rest } = withSignature(toLine(safe, runtime))
+          return { ...rest, id: item.id || savedId || createId('line'), signature: signatureOf(rest) }
         })
-
       return { items, draft }
     }
 
@@ -246,10 +214,6 @@ export function cartReducer(state, action) {
       return state
   }
 }
-
-/* -------------------------------------------------------------------------- */
-/*  Persistencia                                                              */
-/* -------------------------------------------------------------------------- */
 
 function readStorage() {
   if (typeof window === 'undefined') return null
@@ -266,65 +230,46 @@ function readStorage() {
 function writeStorage(state) {
   if (typeof window === 'undefined') return
   try {
-    window.localStorage.setItem(
-      store.storageKey,
-      JSON.stringify({ version: STORAGE_VERSION, items: state.items, draft: state.draft }),
-    )
+    window.localStorage.setItem(store.storageKey, JSON.stringify({ version: STORAGE_VERSION, items: state.items, draft: state.draft }))
   } catch {
-    /* almacenamiento lleno o deshabilitado: la app sigue funcionando en memoria */
+    // Storage can be unavailable or full; in-memory cart operation continues.
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Hook                                                                      */
-/* -------------------------------------------------------------------------- */
-
-export function useCart() {
+export function useCart({ products = defaultCatalog, modifiers = defaultModifiers } = {}) {
   const [lastAdded, setLastAdded] = useState(null)
-
-  /* Hidratación perezosa desde localStorage: se aplica una sola vez, antes del
-     primer render en cliente, sin efectos de setState. */
-  const [state, dispatch] = useReducer(cartReducer, initialState, (base) => {
+  const runtime = useMemo(() => createRuntime(products, modifiers), [products, modifiers])
+  const reducer = useCallback((state, action) => cartReducer(state, action, runtime), [runtime])
+  const [state, dispatch] = useReducer(reducer, initialState, (base) => {
     const saved = readStorage()
-    return saved ? cartReducer(base, { type: 'hydrate', payload: saved }) : base
+    return saved ? cartReducer(base, { type: 'hydrate', payload: saved }, runtime) : base
   })
 
+  useEffect(() => writeStorage(state), [state])
+
   useEffect(() => {
-    writeStorage(state)
-  }, [state])
+    dispatch({ type: 'hydrate', payload: { items: state.items, draft: state.draft } })
+  }, [runtime])
 
   const mode = modeById.get(state.draft.mode) || fulfillment.modes[0]
-
-  /* ---------- Totales ---------- */
   const totals = useMemo(() => {
     const subtotal = roundMoney(state.items.reduce((sum, item) => sum + item.lineTotal, 0))
     const itemCount = state.items.reduce((sum, item) => sum + item.quantity, 0)
-
     let deliveryFee = 0
     if (mode && mode.fee > 0 && subtotal > 0) {
       deliveryFee = mode.freeOver && subtotal >= mode.freeOver ? 0 : mode.fee
     }
 
-    const savings = roundMoney(
-      state.items.reduce((sum, item) => {
-        const prod = productById.get(item.productId) || {}
-        const freeT =
-          prod.freeToppings !== undefined
-            ? prod.freeToppings
-            : modifierConfig.toppings.freeCount || 0
-        const freeS =
-          prod.freeSyrups !== undefined
-            ? prod.freeSyrups
-            : modifierConfig.syrups.freeCount || 0
-        const toppingSaved = (item.toppingIds || [])
-          .slice(0, freeT)
-          .reduce((acc, id) => acc + priceOfOption(toppingOptions, id), 0)
-        const syrupSaved = (item.syrupIds || [])
-          .slice(0, freeS)
-          .reduce((acc, id) => acc + priceOfOption(syrupOptions, id), 0)
-        return sum + (toppingSaved + syrupSaved) * item.quantity
-      }, 0),
-    )
+    const savings = roundMoney(state.items.reduce((sum, item) => {
+      const product = runtime.productById.get(item.productId) || {}
+      const freeToppings = product.freeToppings ?? runtime.modifiers.toppings.freeCount ?? 0
+      const freeSyrups = product.freeSyrups ?? runtime.modifiers.syrups.freeCount ?? 0
+      const toppingSaved = (item.toppingIds || []).slice(0, freeToppings)
+        .reduce((amount, id) => amount + priceOfOption(runtime.toppingOptions, id), 0)
+      const syrupSaved = (item.syrupIds || []).slice(0, freeSyrups)
+        .reduce((amount, id) => amount + priceOfOption(runtime.syrupOptions, id), 0)
+      return sum + (toppingSaved + syrupSaved) * item.quantity
+    }, 0))
 
     return {
       subtotal,
@@ -332,48 +277,35 @@ export function useCart() {
       deliveryFee,
       savings,
       total: roundMoney(subtotal + deliveryFee),
-      freeDeliveryGap:
-        mode?.freeOver && subtotal > 0 ? Math.max(0, roundMoney(mode.freeOver - subtotal)) : 0,
+      freeDeliveryGap: mode?.freeOver && subtotal > 0 ? Math.max(0, roundMoney(mode.freeOver - subtotal)) : 0,
     }
-  }, [state.items, mode])
+  }, [state.items, mode, runtime])
 
   const quantityOf = useCallback(
-    (productId) =>
-      state.items.filter((item) => item.productId === productId).reduce((sum, i) => sum + i.quantity, 0),
+    (productId) => state.items.filter((item) => item.productId === productId)
+      .reduce((sum, item) => sum + item.quantity, 0),
     [state.items],
   )
-
-  /* ---------- Acciones ---------- */
   const addItem = useCallback((payload) => {
     dispatch({ type: 'add', payload })
-    const product = productById.get(payload.productId)
+    const product = runtime.productById.get(payload.productId)
     if (product) setLastAdded({ name: product.name, at: Date.now() })
-  }, [])
-
+  }, [runtime])
   const updateQuantity = useCallback((id, delta) => {
-    if (delta > 0) dispatch({ type: 'increment', id })
-    else dispatch({ type: 'decrement', id })
+    dispatch({ type: delta > 0 ? 'increment' : 'decrement', id })
   }, [])
-
   const removeItem = useCallback((id) => dispatch({ type: 'remove', id }), [])
   const clearCart = useCallback(() => dispatch({ type: 'clear' }), [])
-
   const updateDraft = useCallback((patch) => dispatch({ type: 'draft', patch }), [])
-
-  const setMode = useCallback(
-    (modeId) => {
-      const next = modeById.get(modeId)
-      if (!next) return
-      const patch = { mode: modeId }
-      if (!next.requiresTable) patch.table = ''
-      dispatch({ type: 'draft', patch })
-    },
-    [],
-  )
-
+  const setMode = useCallback((modeId) => {
+    const next = modeById.get(modeId)
+    if (!next) return
+    const patch = { mode: modeId }
+    if (!next.requiresTable) patch.table = ''
+    dispatch({ type: 'draft', patch })
+  }, [])
   const resetDraft = useCallback(() => dispatch({ type: 'resetDraft' }), [])
 
-  /* ---------- Validación de la modalidad ---------- */
   const draftErrors = useMemo(() => {
     const errors = {}
     if (!mode) return errors
@@ -382,18 +314,11 @@ export function useCart() {
     if (mode.requiresAddress && !state.draft.address.trim()) errors.address = 'Escribe tu dirección'
     return errors
   }, [mode, state.draft])
-
   const isDraftValid = Object.keys(draftErrors).length === 0
-
-  /* ---------- Envío ---------- */
   const paymentLabel = paymentById.get(state.draft.payment)?.label || ''
 
   const buildOrder = useCallback(() => {
-    const date = new Date()
-    const order = {
-      code: 'SH-' + String(Math.floor(1000 + Math.random() * 9000)),
-      date,
-    }
+    const order = { code: `SH-${Math.floor(1000 + Math.random() * 9000)}`, date: new Date() }
     const { message, url } = buildOrderLink({
       items: state.items,
       totals,
@@ -412,7 +337,6 @@ export function useCart() {
   }, [state.items, state.draft, totals, paymentLabel])
 
   return {
-    /* estado */
     items: state.items,
     draft: state.draft,
     mode,
@@ -423,10 +347,8 @@ export function useCart() {
     destination: describeDestination(state.draft),
     lastAdded,
     isEmpty: state.items.length === 0,
-    /* consultas */
     quantityOf,
     formatPrice: formatCurrency,
-    /* acciones */
     addItem,
     updateQuantity,
     removeItem,

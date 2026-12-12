@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { modifiers, formatCurrency } from "../config/store.config.js";
+import { modifiers as defaultModifiers, formatCurrency } from "../config/store.config.js";
 import { formatDelta, roundMoney } from "../utils/format.js";
 import { useLockBodyScroll } from "../hooks/useLockBodyScroll.js";
 import { Icon } from "./Icons.jsx";
@@ -16,10 +16,18 @@ const toggle = (list, id, max) => {
 };
 
 /** Estado inicial de personalización a partir de la config del producto. */
-function buildInitialSelection(product) {
+function buildInitialSelection(product, modifiers) {
+  const initialVariant =
+    product?.variants?.find((variant) => variant.availableForOrder !== false) ||
+    product?.variants?.[0];
+  const initialProduct = initialVariant || product;
+
   return {
-    sizeId: product?.sizes?.[0]?.id || "",
-    milkId: product?.allowsMilk ? modifiers.milk.options[0]?.id || "" : "",
+    variantId: initialVariant?.id || "",
+    sizeId: initialProduct?.sizes?.[0]?.id || "",
+    milkId: initialProduct?.allowsMilk
+      ? modifiers.milk.options[0]?.id || ""
+      : "",
     toppingIds: [],
     syrupIds: [],
     extraIds: [],
@@ -32,11 +40,16 @@ function buildInitialSelection(product) {
  * ItemSheetPanel — contenido de la hoja. Se monta una sola vez por apertura,
  * así que su estado de personalización nace limpio sin efectos de reseteo.
  */
-function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
+function ItemSheetPanel({ product, modifiers, onClose, onAdd, suspended = false }) {
   const reduceMotion = useReducedMotion();
   const [selection, setSelection] = useState(() =>
-    buildInitialSelection(product),
+    buildInitialSelection(product, modifiers),
   );
+  const activeProduct =
+    product.variants?.find((variant) => variant.id === selection.variantId) ||
+    product.variants?.find((variant) => variant.availableForOrder !== false) ||
+    product.variants?.[0] ||
+    product;
   const [flash, setFlash] = useState(null);
   const sheetRef = useRef(null);
   const closeRef = useRef(null);
@@ -90,7 +103,7 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
       if (next === prev[key]) {
         setFlash({
           key,
-          message: `Máximo ${max} en ${modifiers[key].label.toLowerCase()}`,
+          message: `Máximo ${max} en ${(key === "toppingIds" ? modifiers.toppings : modifiers.syrups).label.toLowerCase()}`,
         });
         return prev;
       }
@@ -101,20 +114,20 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
 
   /* ------------------------------ Precio ------------------------------- */
   const pricing = useMemo(() => {
-    const size = product.sizes?.find((s) => s.id === selection.sizeId);
+    const size = activeProduct.sizes?.find((s) => s.id === selection.sizeId);
     const sizeDelta = size?.priceDelta || 0;
-    const milk = product.allowsMilk
+    const milk = activeProduct.allowsMilk
       ? modifiers.milk.options.find((option) => option.id === selection.milkId)
       : null;
     const milkDelta = milk?.priceDelta || 0;
 
     const freeToppings =
-      product.freeToppings !== undefined
-        ? product.freeToppings
+      activeProduct.freeToppings !== undefined
+        ? activeProduct.freeToppings
         : modifiers.toppings.freeCount || 0;
     const freeSyrups =
-      product.freeSyrups !== undefined
-        ? product.freeSyrups
+      activeProduct.freeSyrups !== undefined
+        ? activeProduct.freeSyrups
         : modifiers.syrups.freeCount || 0;
 
     const toppings = selection.toppingIds.reduce(
@@ -143,7 +156,7 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
     );
 
     const unit = roundMoney(
-      product.price + sizeDelta + milkDelta + toppings + syrups + extras,
+      (Number(activeProduct.price) || 0) + sizeDelta + milkDelta + toppings + syrups + extras,
     );
     return {
       sizeDelta,
@@ -154,20 +167,21 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
       unit,
       total: roundMoney(unit * selection.quantity),
     };
-  }, [product, selection]);
+  }, [activeProduct, selection]);
 
   /* ----------------------------- Submit -------------------------------- */
   const handleSubmit = (event) => {
     event.preventDefault();
-    const size = product.sizes?.find((s) => s.id === selection.sizeId);
+    if (!activeProduct.availableForOrder) return;
+    const size = activeProduct.sizes?.find((s) => s.id === selection.sizeId);
 
     onAdd({
-      productId: product.id,
+      productId: activeProduct.id,
       sizeId: selection.sizeId,
-      milkId: product.allowsMilk ? selection.milkId : "",
-      toppingIds: product.allowsToppings ? selection.toppingIds : [],
-      syrupIds: product.allowsSyrups ? selection.syrupIds : [],
-      extraIds: product.allowsExtras ? selection.extraIds : [],
+      milkId: activeProduct.allowsMilk ? selection.milkId : "",
+      toppingIds: activeProduct.allowsToppings ? selection.toppingIds : [],
+      syrupIds: activeProduct.allowsSyrups ? selection.syrupIds : [],
+      extraIds: activeProduct.allowsExtras ? selection.extraIds : [],
       notes: selection.notes,
       quantity: selection.quantity,
       sizeLabel: size?.label || "",
@@ -222,14 +236,14 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
             <header className="itemsheet__hero">
               <div className="itemsheet__hero-media">
                 <img
-                  src={product.image}
+                  src={activeProduct.image}
                   alt=""
                   className="itemsheet__hero-img"
                 />
               </div>
               <div className="itemsheet__hero-info">
-                {product.badge && (
-                  <span className="itemsheet__badge">{product.badge}</span>
+                {activeProduct.badge && (
+                  <span className="itemsheet__badge">{activeProduct.badge}</span>
                 )}
                 <h2 id="itemsheet-title" className="itemsheet__title">
                   {product.name}
@@ -239,31 +253,80 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
                 </p>
                 <div className="itemsheet__hero-meta">
                   <span className="itemsheet__base-price">
-                    {formatCurrency(product.price)}
+                    {formatCurrency(activeProduct.price)}
                   </span>
-                  {product.prepTime && (
+                  {activeProduct.prepTime && (
                     <span className="itemsheet__prep">
                       <Icon name="clock" size={13} strokeWidth={2} />
-                      {product.prepTime} aprox.
+                      {activeProduct.prepTime} aprox.
                     </span>
                   )}
                 </div>
               </div>
             </header>
 
+            {product.variants?.length > 1 && (
+              <fieldset className="itemsheet__group">
+                <legend className="itemsheet__legend">
+                  <span className="itemsheet__legend-title">Elige el sabor</span>
+                  <span className="itemsheet__legend-hint">Obligatorio</span>
+                </legend>
+                <div className="itemsheet__options">
+                  {product.variants.map((variant) => (
+                    <label
+                      key={variant.id}
+                      className="itemsheet__option"
+                      data-selected={selection.variantId === variant.id}
+                    >
+                      <input
+                        type="radio"
+                        name={`${product.id}-variant`}
+                        className="sr-only"
+                        value={variant.id}
+                        checked={selection.variantId === variant.id}
+                        disabled={variant.availableForOrder === false}
+                        onChange={() =>
+                          setSelection((previous) => ({
+                            ...previous,
+                            variantId: variant.id,
+                            sizeId: variant.sizes?.[0]?.id || "",
+                            milkId: variant.allowsMilk ? previous.milkId : "",
+                            toppingIds: [],
+                            syrupIds: [],
+                            extraIds: [],
+                          }))
+                        }
+                      />
+                      <span className="itemsheet__option-mark" aria-hidden="true">
+                        <Icon name="check" size={13} strokeWidth={3} />
+                      </span>
+                      <span className="itemsheet__option-label">
+                        {variant.variantLabel || variant.name}
+                      </span>
+                      <span className="itemsheet__option-price">
+                        {variant.availableForOrder === false
+                          ? variant.priceLabel || "No disponible"
+                          : formatCurrency(variant.price)}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
             {/* ---------------------------- Tamaño ---------------------------- */}
-            {product.sizes?.length > 0 && (
+            {activeProduct.sizes?.length > 0 && (
               <fieldset className="itemsheet__group">
                 <legend className="itemsheet__legend">
                   <span className="itemsheet__legend-title">
-                    {product.sizes.length > 1
+                    {activeProduct.sizes.length > 1
                       ? "Elige el tamaño"
                       : "Presentación"}
                   </span>
                   <span className="itemsheet__legend-hint">Obligatorio</span>
                 </legend>
                 <div className="itemsheet__options">
-                  {product.sizes.map((size) => {
+                  {activeProduct.sizes.map((size) => {
                     const delta = formatDelta(size.priceDelta);
                     return (
                       <label
@@ -304,7 +367,7 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
             )}
 
             {/* ----------------------------- Leche ---------------------------- */}
-            {product.allowsMilk && (
+            {activeProduct.allowsMilk && (
               <fieldset className="itemsheet__group">
                 <legend className="itemsheet__legend">
                   <span className="itemsheet__legend-title">
@@ -338,7 +401,7 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
             )}
 
             {/* ---------------------------- Toppings -------------------------- */}
-            {product.allowsToppings && (
+            {activeProduct.allowsToppings && (
               <fieldset className="itemsheet__group">
                 <legend className="itemsheet__legend">
                   <span className="itemsheet__legend-title">
@@ -346,9 +409,9 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
                   </span>
                   <span className="itemsheet__legend-hint">
                     Hasta{" "}
-                    {product.maxToppings || modifiers.toppings.options.length}
-                    {(product.freeToppings ?? modifiers.toppings.freeCount)
-                      ? ` · ${product.freeToppings ?? modifiers.toppings.freeCount} incluido${(product.freeToppings ?? modifiers.toppings.freeCount) > 1 ? "s" : ""}`
+                    {activeProduct.maxToppings || modifiers.toppings.options.length}
+                    {(activeProduct.freeToppings ?? modifiers.toppings.freeCount)
+                      ? ` · ${activeProduct.freeToppings ?? modifiers.toppings.freeCount} incluido${(activeProduct.freeToppings ?? modifiers.toppings.freeCount) > 1 ? "s" : ""}`
                       : ""}
                   </span>
                 </legend>
@@ -356,8 +419,8 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
                   {modifiers.toppings.options.map((option) => {
                     const selected = selection.toppingIds.includes(option.id);
                     const isIncluded =
-                      (product.freeToppings ?? modifiers.toppings.freeCount ?? 0) >=
-                      (product.maxToppings || 1);
+                      (activeProduct.freeToppings ?? modifiers.toppings.freeCount ?? 0) >=
+                      (activeProduct.maxToppings || 1);
                     return (
                       <button
                         key={option.id}
@@ -368,7 +431,7 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
                           toggleList(
                             "toppingIds",
                             option.id,
-                            product.maxToppings,
+                            activeProduct.maxToppings,
                           )
                         }
                       >
@@ -400,24 +463,24 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
             )}
 
             {/* ----------------------------- Jarabes -------------------------- */}
-            {product.allowsSyrups && (
+            {activeProduct.allowsSyrups && (
               <fieldset className="itemsheet__group">
                 <legend className="itemsheet__legend">
                   <span className="itemsheet__legend-title">
                     {modifiers.syrups.label}
                   </span>
                   <span className="itemsheet__legend-hint">
-                    Hasta {product.maxSyrups || modifiers.syrups.options.length}
-                    {(product.freeSyrups ?? modifiers.syrups.freeCount)
-                      ? ` · ${product.freeSyrups ?? modifiers.syrups.freeCount} incluido${(product.freeSyrups ?? modifiers.syrups.freeCount) > 1 ? "s" : ""}`
+                    Hasta {activeProduct.maxSyrups || modifiers.syrups.options.length}
+                    {(activeProduct.freeSyrups ?? modifiers.syrups.freeCount)
+                      ? ` · ${activeProduct.freeSyrups ?? modifiers.syrups.freeCount} incluido${(activeProduct.freeSyrups ?? modifiers.syrups.freeCount) > 1 ? "s" : ""}`
                       : ""}
                   </span>
                 </legend>
                 <div className="itemsheet__chips">
                   {modifiers.syrups.options.map((option) => {
                     const isIncluded =
-                      (product.freeSyrups ?? modifiers.syrups.freeCount ?? 0) >=
-                      (product.maxSyrups || 1);
+                      (activeProduct.freeSyrups ?? modifiers.syrups.freeCount ?? 0) >=
+                      (activeProduct.maxSyrups || 1);
                     return (
                       <button
                         key={option.id}
@@ -425,7 +488,7 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
                         className="chip"
                         aria-pressed={selection.syrupIds.includes(option.id)}
                         onClick={() =>
-                          toggleList("syrupIds", option.id, product.maxSyrups)
+                          toggleList("syrupIds", option.id, activeProduct.maxSyrups)
                         }
                       >
                         {option.label}
@@ -441,8 +504,8 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
               </fieldset>
             )}
 
-            {/* ------------------------------ Extras -------------------------
-            {product.allowsExtras && (
+            {/* ------------------------------ Extras ------------------------- */}
+            {activeProduct.allowsExtras && (
               <fieldset className="itemsheet__group">
                 <legend className="itemsheet__legend">
                   <span className="itemsheet__legend-title">
@@ -487,7 +550,6 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
                 </div>
               </fieldset>
             )}
-            */}
 
             {/* ------------------------------ Notas -------------------------- */}
             <div className="itemsheet__group">
@@ -558,9 +620,12 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
             <button
               type="submit"
               className="btn btn--primary btn--lg itemsheet__submit"
+              disabled={!activeProduct.availableForOrder}
             >
               <span className="itemsheet__submit-text">
-                Agregar · {formatCurrency(pricing.total)}
+                {activeProduct.availableForOrder
+                  ? `Agregar · ${formatCurrency(pricing.total)}`
+                  : activeProduct.priceLabel}
               </span>
               <Icon name="plus" size={18} strokeWidth={2.6} />
             </button>
@@ -596,6 +661,7 @@ function ItemSheetPanel({ product, onClose, onAdd, suspended = false }) {
  */
 export function ItemSheet({
   product,
+  modifiers = defaultModifiers,
   open,
   onClose,
   onAdd,
@@ -609,6 +675,7 @@ export function ItemSheet({
         <ItemSheetPanel
           key={product.id}
           product={product}
+          modifiers={modifiers}
           onClose={onClose}
           onAdd={onAdd}
           suspended={suspended}

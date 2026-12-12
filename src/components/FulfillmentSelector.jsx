@@ -1,10 +1,10 @@
-import { AnimatePresence, motion } from 'framer-motion'
-import { fulfillment } from '../config/store.config.js'
-import { formatCurrency } from '../utils/format.js'
-import { Icon } from './Icons.jsx'
-import '../styles/FulfillmentSelector.css'
+import { AnimatePresence, motion } from "framer-motion";
+import { fulfillment } from "../config/store.config.js";
+import { formatCurrency } from "../utils/format.js";
+import { Icon } from "./Icons.jsx";
+import "../styles/FulfillmentSelector.css";
 
-const EASE = [0.22, 1, 0.36, 1]
+const EASE = [0.22, 1, 0.36, 1];
 
 /**
  * FulfillmentSelector — modalidad (mesa / llevar / domicilio), mesa, datos de
@@ -12,11 +12,19 @@ const EASE = [0.22, 1, 0.36, 1]
  *
  * Props: draft, errors, mode, setMode, updateDraft, totals
  */
-export function FulfillmentSelector({ draft, errors = {}, mode, setMode, updateDraft, totals }) {
-  const { fields } = fulfillment
-  const showAddress = mode?.requiresAddress
-  const showName = mode?.requiresName
-  const freeDelivery = showAddress && totals.deliveryFee === 0 && totals.subtotal > 0
+export function FulfillmentSelector({
+  draft,
+  errors = {},
+  mode,
+  setMode,
+  updateDraft,
+  totals,
+}) {
+  const { fields } = fulfillment;
+  const showAddress = mode?.requiresAddress;
+  const showName = mode?.requiresName;
+  const freeDelivery =
+    showAddress && totals.deliveryFee === 0 && totals.subtotal > 0;
 
   return (
     <section className="fulfillment" aria-labelledby="fulfillment-title">
@@ -33,14 +41,18 @@ export function FulfillmentSelector({ draft, errors = {}, mode, setMode, updateD
       </header>
 
       {/* ---------------------------- Modos ---------------------------- */}
-      <div className="fulfillment__modes" role="radiogroup" aria-label="Modalidad de entrega">
+      <div
+        className="fulfillment__modes"
+        role="radiogroup"
+        aria-label="Modalidad de entrega"
+      >
         {fulfillment.modes.map((item, index) => {
-          const isActive = draft.mode === item.id
+          const isActive = draft.mode === item.id;
           const feeLabel = item.freeOver
             ? `${formatCurrency(item.fee)} · gratis desde ${formatCurrency(item.freeOver)}`
             : item.fee > 0
               ? `Envío ${formatCurrency(item.fee)}`
-              : 'Sin costo'
+              : "Sin costo";
 
           return (
             <button
@@ -51,13 +63,13 @@ export function FulfillmentSelector({ draft, errors = {}, mode, setMode, updateD
               className="fulfillment__mode"
               data-active={isActive}
               onClick={() => setMode(item.id)}
-              style={{ '--i': index }}
+              style={{ "--i": index }}
             >
               {isActive && (
                 <motion.span
                   className="fulfillment__mode-bg"
                   layoutId="fulfillment-mode-bg"
-                  transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                  transition={{ type: "spring", stiffness: 380, damping: 32 }}
                 />
               )}
               <span className="fulfillment__mode-icon" aria-hidden="true">
@@ -77,7 +89,7 @@ export function FulfillmentSelector({ draft, errors = {}, mode, setMode, updateD
                 <Icon name="check" size={12} strokeWidth={3} />
               </span>
             </button>
-          )
+          );
         })}
       </div>
 
@@ -94,11 +106,19 @@ export function FulfillmentSelector({ draft, errors = {}, mode, setMode, updateD
           {mode?.requiresTable && (
             <div className="fulfillment__block">
               <div className="fulfillment__block-head">
-                <span className="fulfillment__block-title">{fulfillment.tables.label}</span>
-                {draft.table && <span className="fulfillment__pill">Mesa {draft.table}</span>}
+                <span className="fulfillment__block-title">
+                  {fulfillment.tables.label}
+                </span>
+                {draft.table && (
+                  <span className="fulfillment__pill">Mesa {draft.table}</span>
+                )}
               </div>
 
-              <div className="fulfillment__tables fulfillment__tables--grid" role="group" aria-label="Selección de mesa">
+              <div
+                className="fulfillment__tables fulfillment__tables--grid"
+                role="group"
+                aria-label="Selección de mesa"
+              >
                 {(fulfillment.tables.tables || []).map((table) => (
                   <button
                     key={table}
@@ -121,9 +141,11 @@ export function FulfillmentSelector({ draft, errors = {}, mode, setMode, updateD
           )}
 
           {/* ------------------------- Para llevar ----------------------- */}
-          {draft.mode === 'pickup' && (
+          {draft.mode === "pickup" && (
             <div className="fulfillment__block">
-              <span className="fulfillment__block-title">¿A qué hora lo recoges?</span>
+              <span className="fulfillment__block-title">
+                ¿A qué hora lo recoges?
+              </span>
               <div className="fulfillment__chips">
                 {fulfillment.pickupSlots.map((slot) => (
                   <button
@@ -148,39 +170,59 @@ export function FulfillmentSelector({ draft, errors = {}, mode, setMode, updateD
           {showAddress && (
             <div className="fulfillment__block">
               <div className="fulfillment__fields">
-                <label className={`field ${errors.address ? 'is-invalid' : ''}`} data-invalid={Boolean(errors.address)}>
+                <label
+                  className={`field ${errors.address ? "is-invalid" : ""}`}
+                  data-invalid={Boolean(errors.address)}
+                >
                   <span className="field__label">{fields.address.label}</span>
                   <input
                     type="text"
                     autoComplete="street-address"
                     placeholder={fields.address.placeholder}
                     value={draft.address}
-                    onChange={(event) => updateDraft({ address: event.target.value })}
+                    onChange={(event) =>
+                      updateDraft({ address: event.target.value })
+                    }
                   />
-                  {errors.address && <span className="field__error">{errors.address}</span>}
+                  {errors.address && (
+                    <span className="field__error">{errors.address}</span>
+                  )}
                 </label>
 
                 <label className="field">
-                  <span className="field__label">{fields.neighborhood.label}</span>
+                  <span className="field__label">
+                    {fields.neighborhood.label}
+                  </span>
                   <input
                     type="text"
                     placeholder={fields.neighborhood.placeholder}
                     value={draft.neighborhood}
-                    onChange={(event) => updateDraft({ neighborhood: event.target.value })}
+                    onChange={(event) =>
+                      updateDraft({ neighborhood: event.target.value })
+                    }
                   />
                 </label>
               </div>
 
-              <div className="fulfillment__delivery-state" data-free={freeDelivery}>
+              <div
+                className="fulfillment__delivery-state"
+                data-free={freeDelivery}
+              >
                 <span className="fulfillment__delivery-icon" aria-hidden="true">
-                  <Icon name={freeDelivery ? 'sparkle' : 'scooter'} size={16} strokeWidth={2} />
+                  <Icon
+                    name={freeDelivery ? "sparkle" : "scooter"}
+                    size={16}
+                    strokeWidth={2}
+                  />
                 </span>
                 <div className="fulfillment__delivery-text">
                   {freeDelivery ? (
                     <strong>¡Envío gratis desbloqueado!</strong>
                   ) : totals.freeDeliveryGap > 0 ? (
                     <span>
-                      Te faltan <strong>{formatCurrency(totals.freeDeliveryGap)}</strong> para envío gratis
+                      Te faltan{" "}
+                      <strong>{formatCurrency(totals.freeDeliveryGap)}</strong>{" "}
+                      para envío gratis
                     </span>
                   ) : (
                     <span>{mode.coverageNote}</span>
@@ -204,19 +246,26 @@ export function FulfillmentSelector({ draft, errors = {}, mode, setMode, updateD
           {/* ----------------------- Datos de contacto ------------------- */}
           {showName && (
             <div className="fulfillment__fields">
-              <label className={`field ${errors.name ? 'is-invalid' : ''}`} data-invalid={Boolean(errors.name)}>
+              <label
+                className={`field ${errors.name ? "is-invalid" : ""}`}
+                data-invalid={Boolean(errors.name)}
+              >
                 <span className="field__label">{fields.name.label}</span>
                 <input
                   type="text"
                   autoComplete="name"
                   placeholder={fields.name.placeholder}
                   value={draft.name}
-                  onChange={(event) => updateDraft({ name: event.target.value })}
+                  onChange={(event) =>
+                    updateDraft({ name: event.target.value })
+                  }
                 />
-                {errors.name && <span className="field__error">{errors.name}</span>}
+                {errors.name && (
+                  <span className="field__error">{errors.name}</span>
+                )}
               </label>
 
-              <label className="field">
+              {/* <label className="field">
                 <span className="field__label">
                   {fields.phone.label}
                   <span className="field__hint">Opcional</span>
@@ -227,15 +276,17 @@ export function FulfillmentSelector({ draft, errors = {}, mode, setMode, updateD
                   autoComplete="tel"
                   placeholder={fields.phone.placeholder}
                   value={draft.phone}
-                  onChange={(event) => updateDraft({ phone: event.target.value })}
+                  onChange={(event) =>
+                    updateDraft({ phone: event.target.value })
+                  }
                 />
-              </label>
+              </label>*/}
             </div>
           )}
         </motion.div>
       </AnimatePresence>
     </section>
-  )
+  );
 }
 
-export default FulfillmentSelector
+export default FulfillmentSelector;
