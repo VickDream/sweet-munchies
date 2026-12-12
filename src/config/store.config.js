@@ -255,14 +255,19 @@ export const store = {
    -------------------------------------------------------------------------- */
 export const contact = {
   // Formato internacional SIN signos: 52 + 10 dígitos (México)
-  // whatsapp: "5215512345678",
-  // phoneDisplay: "+52 1 55 1234 5678",
-  whatsapp: "5217291232560",
-  phoneDisplay: "+52 1 729 123 2560",
+
+  // Production
+  whatsapp: "5215512345678",
+  phoneDisplay: "+52 1 55 1234 5678",
+
+  // DEV
+  // whatsapp: "5217291232560",
+  // phoneDisplay: "+52 1 729 123 2560",
   instagram: "@sweethome.cafe",
   instagramUrl: "https://instagram.com/sweethome.cafe",
   // email: 'hola@sweethome.cafe',
-  address: "Av. Plaza Zamarrero 142, Local 3 · Col. Centro",
+  // address: "Av. Plaza Zamarrero 142, Local 3 · Col. Centro",
+  address: "Av. Plaza Zamarrero 142.",
   mapsUrl: "https://maps.app.goo.gl/cxXxLAdtmEeSeAVU7",
   hours: [{ days: "Jueves a Domingo", time: "6:00PM – 22:40PM" }],
   serviceNote:

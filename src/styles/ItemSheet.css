@@ -339,6 +339,18 @@
   transform: translateY(-1px);
 }
 
+.itemsheet__tile:disabled,
+.itemsheet__chips .chip:disabled,
+.itemsheet__option[data-unavailable='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.itemsheet__tile:disabled:hover {
+  border-color: var(--color-line);
+  transform: none;
+}
+
 .itemsheet__tile[aria-pressed='true'] {
   border-color: var(--color-accent);
   background: #fff8f4;

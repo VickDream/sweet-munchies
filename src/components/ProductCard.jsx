@@ -22,10 +22,15 @@ export function ProductCard({
   const reduceMotion = useReducedMotion();
   const lowestPrice = Math.min(
     Number(product.price) || 0,
-    ...(product.sizes?.map((size) => (Number(product.price) || 0) + size.priceDelta) || [Number(product.price) || 0]),
-  )
+    ...(product.sizes?.map(
+      (size) => (Number(product.price) || 0) + size.priceDelta,
+    ) || [Number(product.price) || 0]),
+  );
   const hasVariants =
-    (product.variants?.length || 0) > 1 || (product.sizes?.length || 0) > 1
+    (product.variants?.length || 0) > 1 || (product.sizes?.length || 0) > 1;
+  const isUnavailable = product.variants?.length
+    ? product.variants.every((variant) => variant.availableForOrder === false)
+    : product.availableForOrder === false
   const isCustomizable =
     hasVariants ||
     product.allowsMilk ||
@@ -51,6 +56,7 @@ export function ProductCard({
         type="button"
         className="product-card__hit"
         onClick={handleClick}
+        disabled={isUnavailable}
         aria-label={`${product.name}, ${product.priceLabel || `desde ${formatCurrency(lowestPrice)}`}. ${
           isCustomizable ? "Personalizable." : ""
         } Abrir detalle`}
@@ -63,8 +69,8 @@ export function ProductCard({
             loading={variant === "featured" ? "eager" : "lazy"}
             decoding="async"
           />
-          {product.badge && (
-            <span className="product-card__badge">{product.badge}</span>
+          {(product.availabilityLabel || product.badge) && (
+            <span className="product-card__badge">{product.availabilityLabel || product.badge}</span>
           )}
           {product.prepTime && (
             <span className="product-card__prep">
@@ -116,9 +122,11 @@ export function ProductCard({
               </span>
             </p>
 
-            <span className="product-card__add" aria-hidden="true">
-              <Icon name="plus" size={18} strokeWidth={2.4} />
-            </span>
+            {!isUnavailable && (
+              <span className="product-card__add" aria-hidden="true">
+                <Icon name="plus" size={18} strokeWidth={2.4} />
+              </span>
+            )}
           </div>
         </div>
       </button>

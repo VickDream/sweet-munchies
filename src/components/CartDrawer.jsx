@@ -1,65 +1,77 @@
-import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { store, contact, branding } from '../config/store.config.js'
-import { formatCurrency } from '../utils/format.js'
-import { useLockBodyScroll } from '../hooks/useLockBodyScroll.js'
-import { Icon } from './Icons.jsx'
-import { FulfillmentSelector } from './FulfillmentSelector.jsx'
-import '../styles/CartDrawer.css'
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { store, contact, branding } from "../config/store.config.js";
+import { formatCurrency } from "../utils/format.js";
+import { useLockBodyScroll } from "../hooks/useLockBodyScroll.js";
+import { Icon } from "./Icons.jsx";
+import { FulfillmentSelector } from "./FulfillmentSelector.jsx";
+import "../styles/CartDrawer.css";
 
-const SPRING_PANEL = { type: 'spring', stiffness: 300, damping: 34, mass: 0.9 }
+const SPRING_PANEL = { type: "spring", stiffness: 300, damping: 34, mass: 0.9 };
 
 /**
  * CartPanel — contenido del carrito. Se monta por cada apertura, por lo que el
  * estado de "ticket generado" y de errores visibles siempre empieza limpio.
  */
 function CartPanel({ cart, onClose, sheetOpen }) {
-  const reduceMotion = useReducedMotion()
-  const panelRef = useRef(null)
-  const [order, setOrder] = useState(null)
-  const [showErrors, setShowErrors] = useState(false)
+  const reduceMotion = useReducedMotion();
+  const panelRef = useRef(null);
+  const [order, setOrder] = useState(null);
+  const [showErrors, setShowErrors] = useState(false);
 
-  const { items, totals, draft, mode, draftErrors, isDraftValid, updateQuantity, removeItem, clearCart } =
-    cart
+  const {
+    items,
+    totals,
+    draft,
+    mode,
+    draftErrors,
+    isDraftValid,
+    updateQuantity,
+    removeItem,
+    clearCart,
+  } = cart;
 
   /* El foco vive en una sola "capa" a la vez: si la hoja de producto se abre
      sobre el carrito, el carrito desactiva su listener y su trampa de foco. */
   useEffect(() => {
-    if (sheetOpen) return undefined
+    if (sheetOpen) return undefined;
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
     const raf = requestAnimationFrame(() => {
-      panelRef.current?.querySelector('[data-autofocus]')?.focus({ preventScroll: true })
-    })
+      panelRef.current
+        ?.querySelector("[data-autofocus]")
+        ?.focus({ preventScroll: true });
+    });
     return () => {
-      document.removeEventListener('keydown', onKeyDown)
-      cancelAnimationFrame(raf)
-    }
-  }, [sheetOpen, onClose])
-
+      document.removeEventListener("keydown", onKeyDown);
+      cancelAnimationFrame(raf);
+    };
+  }, [sheetOpen, onClose]);
 
   const handleCheckout = () => {
-    if (items.length === 0) return
+    if (items.length === 0) return;
     if (!isDraftValid) {
-      setShowErrors(true)
-      const firstKey = Object.keys(draftErrors)[0]
-      const target = panelRef.current?.querySelector(`[data-field-group="${firstKey}"]`)
-      target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      return
+      setShowErrors(true);
+      const firstKey = Object.keys(draftErrors)[0];
+      const target = panelRef.current?.querySelector(
+        `[data-field-group="${firstKey}"]`,
+      );
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
     }
 
-    const next = cart.buildOrder()
-    setOrder(next)
+    const next = cart.buildOrder();
+    setOrder(next);
 
     /* Se abre WhatsApp en pestaña nueva; si el navegador la bloquea,
        el usuario aún puede usar el botón manual que aparece debajo. */
-    window.open(next.url, '_blank', 'noopener,noreferrer')
-  }
+    window.open(next.url, "_blank", "noopener,noreferrer");
+  };
 
-  const visibleErrors = showErrors ? draftErrors : {}
+  const visibleErrors = showErrors ? draftErrors : {};
 
   return (
     <motion.div
@@ -86,9 +98,9 @@ function CartPanel({ cart, onClose, sheetOpen }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-title"
-        initial={reduceMotion ? false : { x: '100%' }}
+        initial={reduceMotion ? false : { x: "100%" }}
         animate={{ x: 0 }}
-        exit={reduceMotion ? { opacity: 0 } : { x: '100%' }}
+        exit={reduceMotion ? { opacity: 0 } : { x: "100%" }}
         transition={reduceMotion ? { duration: 0.15 } : SPRING_PANEL}
       >
         <header className="cart__header">
@@ -99,11 +111,17 @@ function CartPanel({ cart, onClose, sheetOpen }) {
             </span>
             <h2 id="cart-title" className="cart__title">
               {items.length === 0
-                ? 'Aún está vacío'
-                : `${totals.itemCount} ${totals.itemCount === 1 ? 'artículo' : 'artículos'}`}
+                ? "Aún está vacío"
+                : `${totals.itemCount} ${totals.itemCount === 1 ? "artículo" : "artículos"}`}
             </h2>
           </div>
-          <button type="button" className="cart__close" onClick={onClose} aria-label="Cerrar" data-autofocus>
+          <button
+            type="button"
+            className="cart__close"
+            onClick={onClose}
+            aria-label="Cerrar"
+            data-autofocus
+          >
             <Icon name="close" size={20} strokeWidth={2.2} />
           </button>
         </header>
@@ -119,12 +137,18 @@ function CartPanel({ cart, onClose, sheetOpen }) {
                 height="64"
               />
             </span>
-            <h3 className="cart__empty-title">Tu pedido empieza con algo dulce</h3>
+            <h3 className="cart__empty-title">
+              Tu pedido empieza con algo dulce
+            </h3>
             <p className="cart__empty-text">
-              Explora el menú, personaliza tus favoritos y confirma tu pedido. Pagas al
-              recibir.
+              Explora el menú, personaliza tus favoritos y confirma tu pedido.
+              Pagas al recibir.
             </p>
-            <button type="button" className="btn btn--primary" onClick={onClose}>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={onClose}
+            >
               Ver el menú
               <Icon name="arrowRight" size={16} strokeWidth={2.4} />
             </button>
@@ -142,7 +166,7 @@ function CartPanel({ cart, onClose, sheetOpen }) {
                       ...item.toppingLabels,
                       ...item.syrupLabels,
                       ...item.extraLabels,
-                    ].filter(Boolean)
+                    ].filter(Boolean);
 
                     return (
                       <motion.li
@@ -150,12 +174,19 @@ function CartPanel({ cart, onClose, sheetOpen }) {
                         className="cart__line"
                         layout
                         initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
+                        animate={{ opacity: 1, height: "auto" }}
                         exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-                        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                        transition={{
+                          duration: 0.24,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
                       >
                         <div className="cart__line-media">
-                          <img src={item.image} alt="" className="cart__line-img" />
+                          <img
+                            src={item.image}
+                            alt=""
+                            className="cart__line-img"
+                          />
                         </div>
 
                         <div className="cart__line-body">
@@ -167,7 +198,9 @@ function CartPanel({ cart, onClose, sheetOpen }) {
                           </div>
 
                           {details.length > 0 && (
-                            <p className="cart__line-details">{details.join(' · ')}</p>
+                            <p className="cart__line-details">
+                              {details.join(" · ")}
+                            </p>
                           )}
 
                           {item.notes && (
@@ -178,7 +211,11 @@ function CartPanel({ cart, onClose, sheetOpen }) {
                           )}
 
                           <div className="cart__line-actions">
-                            <div className="cart__qty" role="group" aria-label={`Cantidad de ${item.name}`}>
+                            <div
+                              className="cart__qty"
+                              role="group"
+                              aria-label={`Cantidad de ${item.name}`}
+                            >
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(item.id, -1)}
@@ -188,7 +225,11 @@ function CartPanel({ cart, onClose, sheetOpen }) {
                                     : `Quitar una unidad de ${item.name}`
                                 }
                               >
-                                <Icon name="minus" size={14} strokeWidth={2.6} />
+                                <Icon
+                                  name="minus"
+                                  size={14}
+                                  strokeWidth={2.6}
+                                />
                               </button>
                               <span aria-live="polite">{item.quantity}</span>
                               <button
@@ -211,18 +252,18 @@ function CartPanel({ cart, onClose, sheetOpen }) {
                           </div>
                         </div>
                       </motion.li>
-                    )
+                    );
                   })}
                 </AnimatePresence>
               </ul>
 
               <div className="cart__tools">
-                <button type="button" className="cart__link" onClick={clearCart}>
+                <button type="button" className="cart__link" onClick={() => { clearCart(); onClose(); }}>
                   Vaciar pedido
                 </button>
                 <span className="cart__tools-note">
                   <Icon name="clock" size={13} strokeWidth={2} />
-                  Listo en {mode?.etaLabel || 'unos minutos'}
+                  Listo en {mode?.etaLabel || "unos minutos"}
                 </span>
               </div>
 
@@ -250,7 +291,7 @@ function CartPanel({ cart, onClose, sheetOpen }) {
                     <dd>{formatCurrency(totals.deliveryFee)}</dd>
                   </div>
                 )}
-                {draft.mode === 'delivery' && totals.deliveryFee === 0 && (
+                {draft.mode === "delivery" && totals.deliveryFee === 0 && (
                   <div className="cart__total-row cart__total-row--free">
                     <dt>Envío</dt>
                     <dd>Gratis</dd>
@@ -285,7 +326,11 @@ function CartPanel({ cart, onClose, sheetOpen }) {
                     <Icon name="whatsapp" size={20} />
                     Enviar mensaje
                   </a>
-                  <button type="button" className="cart__link cart__link--center" onClick={onClose}>
+                  <button
+                    type="button"
+                    className="cart__link cart__link--center"
+                    onClick={onClose}
+                  >
                     Seguir viendo el menú
                   </button>
                 </div>
@@ -293,17 +338,23 @@ function CartPanel({ cart, onClose, sheetOpen }) {
                 <>
                   <div className="cart__footer-summary">
                     <span className="cart__footer-label">
-                      {cart.destination || 'Elige cómo recibirlo'}
+                      {cart.destination || "Elige cómo recibirlo"}
                     </span>
-                    <span className="cart__footer-total price">{formatCurrency(totals.total)}</span>
+                    <span className="cart__footer-total price">
+                      {formatCurrency(totals.total)}
+                    </span>
                   </div>
-                  <button type="button" className="btn btn--wa btn--lg btn--block" onClick={handleCheckout}>
+                  <button
+                    type="button"
+                    className="btn btn--wa btn--lg btn--block"
+                    onClick={handleCheckout}
+                  >
                     <Icon name="whatsapp" size={20} />
                     Confirmar pedido
                   </button>
                   <p className="cart__footer-hint">
                     {showErrors && !isDraftValid
-                      ? 'Completa los datos marcados para continuar.'
+                      ? "Completa los datos marcados para continuar."
                       : `Pagas en persona · ${store.shortTagline}`}
                   </p>
                 </>
@@ -313,7 +364,7 @@ function CartPanel({ cart, onClose, sheetOpen }) {
         )}
       </motion.aside>
     </motion.div>
-  )
+  );
 }
 
 /**
@@ -321,15 +372,17 @@ function CartPanel({ cart, onClose, sheetOpen }) {
  * del pedido, la modalidad de entrega y el envío a WhatsApp.
  */
 export function CartDrawer({ cart, open, onClose, sheetOpen = false }) {
-  useLockBodyScroll(open)
-  if (typeof document === 'undefined') return null
+  useLockBodyScroll(open);
+  if (typeof document === "undefined") return null;
 
   return createPortal(
     <AnimatePresence>
-      {open && <CartPanel cart={cart} onClose={onClose} sheetOpen={sheetOpen} />}
+      {open && (
+        <CartPanel cart={cart} onClose={onClose} sheetOpen={sheetOpen} />
+      )}
     </AnimatePresence>,
     document.body,
-  )
+  );
 }
 
-export default CartDrawer
+export default CartDrawer;

@@ -19,7 +19,7 @@ import "../styles/MenuPage.css";
 const EASE = [0.22, 1, 0.36, 1];
 
 // Conserva las categorías para clasificar Sheets, pero no las muestra en la tienda.
-const HIDDEN_CATEGORY_IDS = new Set(["postres-dulces", "fresas-marquesitas"]);
+const HIDDEN_CATEGORY_IDS = new Set();
 
 /** Agrupa el catálogo por categoría respetando el orden de store.config. */
 function groupByCategory(categories, products) {
@@ -37,7 +37,10 @@ export function MenuPage({ menu }) {
       categories.filter((category) => !HIDDEN_CATEGORY_IDS.has(category.id)),
     [categories],
   );
-  const catalogProducts = useMemo(() => groupDrinkVariants(products), [products]);
+  const catalogProducts = useMemo(
+    () => groupDrinkVariants(products),
+    [products],
+  );
   const cart = useCart({ products, modifiers });
   const groups = useMemo(
     () => groupByCategory(visibleCategories, catalogProducts),
@@ -47,7 +50,9 @@ export function MenuPage({ menu }) {
   const [activeCategory, setActiveCategory] = useState(
     visibleCategories[0]?.id,
   );
-  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectedProductId, setSelectedProductId] = useState(null);
+  const selectedProduct =
+    catalogProducts.find((product) => product.id === selectedProductId) || null;
   const [sheetOpen, setSheetOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const handleCartClose = useCallback(() => setCartOpen(false), []);
@@ -135,7 +140,7 @@ export function MenuPage({ menu }) {
   };
 
   const openProduct = (product) => {
-    setSelectedProduct(product);
+    setSelectedProductId(product.id);
     setSheetOpen(true);
   };
 
@@ -144,6 +149,21 @@ export function MenuPage({ menu }) {
     setToast((prev) => ({ id: (prev?.id || 0) + 1, ...payload }));
     toastTimer.current = setTimeout(() => setToast(null), 2800);
   }, []);
+
+  useEffect(() => {
+    const count = cart.unavailableItemCount;
+    if (!count) return;
+    showToast({
+      title: "Carrito actualizado",
+      text:
+        count === 1
+          ? "Se quitó un producto u opción que se agotó."
+          : "Se actualizaron " + count + " artículos porque algún producto u opción se agotó.",
+    });
+    if (cart.items.length > 0 && count >= cart.items.length) {
+      setCartOpen(false);
+    }
+  }, [cart.items, cart.unavailableItemCount, showToast]);
 
   const handleAddToCart = (line) => {
     cart.addItem(line);
@@ -192,7 +212,7 @@ export function MenuPage({ menu }) {
           </a>
 
           <nav className="menu-header__nav" aria-label="Accesos del menú">
-            {visibleCategories.slice(0, 3).map((cat) => (
+            {visibleCategories.map((cat) => (
               <button
                 key={cat.id}
                 type="button"

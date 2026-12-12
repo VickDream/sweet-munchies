@@ -15,7 +15,8 @@ export function useLockBodyScroll(locked = true) {
       };
       const scrollbarWidth = window.innerWidth - documentElement.clientWidth;
       body.style.overflow = "hidden";
-      if (scrollbarWidth > 0) body.style.paddingRight = String(scrollbarWidth) + "px";
+      if (scrollbarWidth > 0)
+        body.style.paddingRight = String(scrollbarWidth) + "px";
     }
 
     activeLocks += 1;
